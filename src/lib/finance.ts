@@ -64,7 +64,9 @@ export function summarizeTransactions(
 		income,
 		expenses,
 		net,
-		savingsRate: income > 0 ? Math.round((net / income) * 100) : null,
+		// Spending more than income means nothing was kept, so the share stops at 0
+		// instead of turning into a negative number.
+		savingsRate: income > 0 ? Math.max(0, Math.round((net / income) * 100)) : null,
 	}
 }
 
