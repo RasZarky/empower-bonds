@@ -69,7 +69,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 1_194_755.67,
+		opening: 422_000,
 		createdAt: new Date("2023-05-19T11:20:00.000Z"),
 		isPrimary: false,
 	},
@@ -81,7 +81,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Corporate",
-		opening: 990_000,
+		opening: 4_500,
 		createdAt: new Date("2024-01-04T08:40:00.000Z"),
 		isPrimary: false,
 	},
@@ -135,7 +135,7 @@ const ONE_OFFS: {
 	description: string
 	status?: TransactionStatusEnum
 }[] = [
-	{ monthsAgo: 7, day: 14, account: "fixed", amount: 45_000, type: "withdrawal", direction: "out", description: "Index fund purchase" },
+	{ monthsAgo: 7, day: 14, account: "fixed", amount: 54_000, type: "withdrawal", direction: "out", description: "Index fund purchase" },
 	{ monthsAgo: 5, day: 9, account: "savings", amount: 62_000, type: "deposit", direction: "in", description: "Wire in — property sale proceeds" },
 	{ monthsAgo: 4, day: 22, account: "checking", amount: 32_000, type: "withdrawal", direction: "out", description: "Vehicle purchase" },
 	{ monthsAgo: 3, day: 6, account: "checking", amount: 42_000, type: "deposit", direction: "in", description: "Annual performance bonus" },
@@ -180,6 +180,18 @@ const RECENT: {
 	{ days: 4, hour: 11, minute: 40, account: "checking", amount: 23_819.25, type: "deposit", direction: "in", description: "Zelle from Marcus Bell" },
 	{ days: 1, account: "checking", amount: 1_290, type: "purchase", direction: "out", description: "Apple Store — MacBook" },
 	{ days: 2, account: "checking", amount: 240.5, type: "purchase", direction: "out", description: "Groceries — Trader Joe's" },
+	// Today's late-afternoon payments: 8 transfers to people, 119,660.75 in total,
+	// which leaves exactly 100,000.00 in the checking account. Typed as transfers,
+	// so the money-out totals skip them the way they skip moves between accounts.
+	{ days: 0, hour: 16, minute: 10, account: "checking", amount: 22_450, type: "transfer", direction: "out", description: "Withdrawal to Bradley Copeland" },
+	{ days: 0, hour: 16, minute: 32, account: "checking", amount: 18_975, type: "transfer", direction: "out", description: "Withdrawal to Natalie Schroeder" },
+	{ days: 0, hour: 16, minute: 50, account: "checking", amount: 16_300, type: "transfer", direction: "out", description: "Withdrawal to Curtis Langford" },
+	{ days: 0, hour: 17, minute: 5, account: "checking", amount: 14_820.75, type: "transfer", direction: "out", description: "Withdrawal to Danielle Prescott" },
+	{ days: 0, hour: 17, minute: 22, account: "checking", amount: 12_640, type: "transfer", direction: "out", description: "Withdrawal to Raymond Gillespie" },
+	{ days: 0, hour: 17, minute: 38, account: "checking", amount: 11_275, type: "transfer", direction: "out", description: "Withdrawal to Stephanie Ashford" },
+	{ days: 0, hour: 17, minute: 49, account: "checking", amount: 9_800, type: "transfer", direction: "out", description: "Withdrawal to Vincent Hollis" },
+	{ days: 0, hour: 17, minute: 58, account: "checking", amount: 13_400, type: "transfer", direction: "out", description: "Withdrawal to Kimberly Dawes" },
+	{ days: 0, hour: 18, minute: 20, account: "euro", amount: 22_220, type: "transfer", direction: "out", description: "Euro balance moved to USD account" },
 ]
 
 function buildLedger(): EntrySeed[] {
