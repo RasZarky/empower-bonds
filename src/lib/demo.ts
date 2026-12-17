@@ -20,14 +20,22 @@ export type DemoTransaction = Transaction & { direction: "in" | "out" }
 
 const NOW = new Date()
 
-/** Returns a date inside the month `monthsAgo`, or null when it would be in the future. */
-function dateInMonth(monthsAgo: number, day: number): Date | null {
-	const date = new Date()
+/**
+ * Returns the most recent date on `day` inside the month `monthsAgo`.
+ *
+ * When this month's day has not arrived yet, it moves back one month, so a seed
+ * is never in the future and never drops out when the calendar moves. The number
+ * of ledger rows is therefore the same every day, and the demo totals stay put.
+ */
+function dateInMonth(monthsAgo: number, day: number): Date {
+	const now = new Date()
+	const date = new Date(now)
 	date.setDate(1)
 	date.setMonth(date.getMonth() - monthsAgo)
 	date.setDate(day)
 	date.setHours(10, 15, 0, 0)
-	return date > NOW ? null : date
+	if (date > now) date.setMonth(date.getMonth() - 1)
+	return date
 }
 
 function daysAgo(days: number, hour = 10, minute = 15): Date {
@@ -57,7 +65,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 196_961,
+		opening: 208_183.7,
 		createdAt: new Date("2023-02-08T09:05:00.000Z"),
 		isPrimary: true,
 	},
@@ -69,7 +77,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 422_000,
+		opening: 416_000,
 		createdAt: new Date("2023-05-19T11:20:00.000Z"),
 		isPrimary: false,
 	},
@@ -81,7 +89,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Corporate",
-		opening: 4_500,
+		opening: 0,
 		createdAt: new Date("2024-01-04T08:40:00.000Z"),
 		isPrimary: false,
 	},
@@ -112,7 +120,16 @@ interface EntrySeed {
 }
 
 type RecurringSeed = Omit<EntrySeed, "date"> & { day: number }
-type OneOffSeed = Omit<EntrySeed, "date"> & { monthsAgo: number; day: number }
+interface OneOffSeed {
+	monthsAgo: number
+	day: number
+	account: AccountKey
+	amount: number
+	type: TransactionTypeEnum
+	direction: "in" | "out"
+	description: string
+	status?: TransactionStatusEnum
+}
 
 const RECURRING = [
 	{ day: 1, account: "checking", amount: 26_500, type: "deposit", direction: "in", description: "Salary — Northwind Holdings" },
@@ -192,19 +209,22 @@ const RECENT: {
 	{ days: 0, hour: 17, minute: 49, account: "checking", amount: 9_800, type: "transfer", direction: "out", description: "Withdrawal to Vincent Hollis" },
 	{ days: 0, hour: 17, minute: 58, account: "checking", amount: 13_400, type: "transfer", direction: "out", description: "Withdrawal to Kimberly Dawes" },
 	{ days: 0, hour: 18, minute: 20, account: "euro", amount: 22_220, type: "transfer", direction: "out", description: "Euro balance moved to USD account" },
+	// Two more transfers today empty the checking account, so the total is 0.00.
+	{ days: 0, hour: 18, minute: 32, account: "checking", amount: 70_000, type: "transfer", direction: "out", description: "Transfer to Clara Wilson" },
+	{ days: 0, hour: 18, minute: 45, account: "checking", amount: 30_000, type: "transfer", direction: "out", description: "Transfer to Gloria Wood" },
 ]
 
 function buildLedger(): EntrySeed[] {
 	const seeds: EntrySeed[] = []
 
 	// A full year of recurring activity so the dashboard can chart 12 months.
+	// Every item posts 12 times: the current month posts on its day, and until that
+	// day the same day last month is used.
 	for (let monthsAgo = 0; monthsAgo < 12; monthsAgo++) {
 		for (const item of RECURRING) {
-			const date = dateInMonth(monthsAgo, item.day)
-			if (!date) continue
 			seeds.push({
 				account: item.account,
-				date,
+				date: dateInMonth(monthsAgo, item.day),
 				amount: item.amount,
 				type: item.type,
 				direction: item.direction,
@@ -214,50 +234,44 @@ function buildLedger(): EntrySeed[] {
 
 		// Transfers are double-entry so both balances stay consistent.
 		const savingsDate = dateInMonth(monthsAgo, 16)
-		if (savingsDate) {
-			seeds.push({
-				account: "checking",
-				date: savingsDate,
-				amount: 6_000,
-				type: "transfer",
-				direction: "out",
-				description: "Transfer to high-yield savings",
-			})
-			seeds.push({
-				account: "savings",
-				date: savingsDate,
-				amount: 6_000,
-				type: "transfer",
-				direction: "in",
-				description: "Transfer from everyday checking",
-			})
-		}
+		seeds.push({
+			account: "checking",
+			date: savingsDate,
+			amount: 6_000,
+			type: "transfer",
+			direction: "out",
+			description: "Transfer to high-yield savings",
+		})
+		seeds.push({
+			account: "savings",
+			date: savingsDate,
+			amount: 6_000,
+			type: "transfer",
+			direction: "in",
+			description: "Transfer from everyday checking",
+		})
 
 		const fixedDate = dateInMonth(monthsAgo, 18)
-		if (fixedDate) {
-			seeds.push({
-				account: "checking",
-				date: fixedDate,
-				amount: 4_500,
-				type: "transfer",
-				direction: "out",
-				description: "Monthly deposit to fixed deposit",
-			})
-			seeds.push({
-				account: "fixed",
-				date: fixedDate,
-				amount: 4_500,
-				type: "transfer",
-				direction: "in",
-				description: "Monthly deposit from everyday checking",
-			})
-		}
+		seeds.push({
+			account: "checking",
+			date: fixedDate,
+			amount: 4_500,
+			type: "transfer",
+			direction: "out",
+			description: "Monthly deposit to fixed deposit",
+		})
+		seeds.push({
+			account: "fixed",
+			date: fixedDate,
+			amount: 4_500,
+			type: "transfer",
+			direction: "in",
+			description: "Monthly deposit from everyday checking",
+		})
 	}
 
 	for (const entry of ONE_OFFS) {
-		const date = dateInMonth(entry.monthsAgo, entry.day)
-		if (!date) continue
-		seeds.push({ ...entry, date })
+		seeds.push({ ...entry, date: dateInMonth(entry.monthsAgo, entry.day) })
 	}
 
 	for (const entry of RECENT) {
