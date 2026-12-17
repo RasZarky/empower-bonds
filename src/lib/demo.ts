@@ -54,6 +54,9 @@ export function demoLastSignIn(): Date {
 	return date
 }
 
+// Stated opening balances at the start of the 12-month demo window. The ledger
+// below then takes each account to a fixed closing figure on any date, so the
+// total does not move when the calendar moves.
 const accountSeeds = {
 	checking: {
 		id: "demo-account-checking",
@@ -63,7 +66,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 208_183.7,
+		opening: 250_000,
 		createdAt: new Date("2023-02-08T09:05:00.000Z"),
 		isPrimary: true,
 	},
@@ -75,7 +78,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 416_000,
+		opening: 500_000,
 		createdAt: new Date("2023-05-19T11:20:00.000Z"),
 		isPrimary: false,
 	},
@@ -87,7 +90,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Corporate",
-		opening: 0,
+		opening: 50_000,
 		createdAt: new Date("2024-01-04T08:40:00.000Z"),
 		isPrimary: false,
 	},
@@ -272,20 +275,39 @@ function buildLedger(): EntrySeed[] {
 		seeds.push({ ...entry, date: dateInMonth(entry.monthsAgo, entry.day) })
 	}
 
-	// Today's entries keep their order, but they are spread across the part of today
-	// that has already passed. No entry is dated later than now, and the set of
-	// entries (so the balances and the total) does not change.
+	// Today's entries keep their order and always show times that have passed. For
+	// most of the day they spread across the part of today that has passed. In the
+	// first hours there is too little of the day for distinct minutes, so each entry
+	// takes a one-minute slot that ends one minute before now; those slots can sit in
+	// the last minutes of yesterday. Either way the set of entries, and so the
+	// balances and the total, does not change.
 	const now = new Date()
 	const dayStart = new Date(now)
 	dayStart.setHours(0, 0, 0, 0)
 	const minuteOf = (entry: (typeof RECENT)[number]) => (entry.hour ?? 9) * 60 + (entry.minute ?? 15)
-	const lastMinute = Math.max(...RECENT.filter((entry) => entry.days === 0).map(minuteOf))
-	const elapsed = Math.max(0, now.getTime() - dayStart.getTime() - 60_000)
+	const todayEntries = RECENT.filter((entry) => entry.days === 0).sort((a, b) => minuteOf(a) - minuteOf(b))
+	const lastMinute = Math.max(1, ...todayEntries.map(minuteOf))
+	const end = now.getTime() - 60_000
+	const elapsed = end - dayStart.getTime()
+	const minuteMark = (time: number) => Math.floor(time / 60_000)
+	const todayDates = new Map<(typeof RECENT)[number], Date>()
+
+	if (elapsed >= 0) {
+		const spread = todayEntries.map((entry) => dayStart.getTime() + Math.round((elapsed * minuteOf(entry)) / lastMinute))
+		if (spread.every((time, index) => index === 0 || minuteMark(time) > minuteMark(spread[index - 1]))) {
+			todayEntries.forEach((entry, index) => todayDates.set(entry, new Date(spread[index])))
+		}
+	}
+	if (todayDates.size === 0) {
+		todayEntries.forEach((entry, index) => {
+			todayDates.set(entry, new Date(end - (todayEntries.length - 1 - index) * 60_000))
+		})
+	}
 
 	for (const entry of RECENT) {
 		const date =
 			entry.days === 0
-				? new Date(dayStart.getTime() + Math.round((elapsed * minuteOf(entry)) / lastMinute))
+				? (todayDates.get(entry) ?? daysAgo(0, entry.hour ?? 9, entry.minute))
 				: daysAgo(entry.days, entry.hour ?? 9 + entry.days, entry.minute)
 		seeds.push({
 			account: entry.account,
