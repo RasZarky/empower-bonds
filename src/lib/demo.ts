@@ -18,8 +18,6 @@ import type {
 
 export type DemoTransaction = Transaction & { direction: "in" | "out" }
 
-const NOW = new Date()
-
 /**
  * Returns the most recent date on `day` inside the month `monthsAgo`.
  *
