@@ -56,7 +56,8 @@ export function demoLastSignIn(): Date {
 
 // Stated opening balances at the start of the 12-month demo window. The ledger
 // below then takes each account to a fixed closing figure on any date, so the
-// total does not move when the calendar moves.
+// total does not move when the calendar moves. The checking opening is set so
+// the account holds 100,000.00 before the last two transfers and 0.00 after them.
 const accountSeeds = {
 	checking: {
 		id: "demo-account-checking",
@@ -66,7 +67,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 250_000,
+		opening: 208_183.7,
 		createdAt: new Date("2023-02-08T09:05:00.000Z"),
 		isPrimary: true,
 	},
@@ -210,7 +211,7 @@ const RECENT: {
 	{ days: 0, hour: 17, minute: 49, account: "checking", amount: 9_800, type: "transfer", direction: "out", description: "Withdrawal to Vincent Hollis" },
 	{ days: 0, hour: 17, minute: 58, account: "checking", amount: 13_400, type: "transfer", direction: "out", description: "Withdrawal to Kimberly Dawes" },
 	{ days: 0, hour: 18, minute: 20, account: "euro", amount: 22_220, type: "transfer", direction: "out", description: "Euro balance moved to USD account" },
-	// Two more transfers today empty the checking account, so the total is 0.00.
+	// Two more transfers today take the checking account from 100,000.00 to 0.00.
 	{ days: 0, hour: 18, minute: 32, account: "checking", amount: 70_000, type: "transfer", direction: "out", description: "Transfer to Clara Wilson" },
 	{ days: 0, hour: 18, minute: 45, account: "checking", amount: 30_000, type: "transfer", direction: "out", description: "Transfer to Gloria Wood" },
 ]
