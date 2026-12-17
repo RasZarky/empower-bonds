@@ -56,8 +56,9 @@ export function demoLastSignIn(): Date {
 
 // Stated opening balances at the start of the 12-month demo window. The ledger
 // below then takes each account to a fixed closing figure on any date, so the
-// total does not move when the calendar moves. The checking opening is set so
-// the account holds 100,000.00 before the last two transfers and 0.00 after them.
+// total does not move when the calendar moves. Every USD account closes at 0.00
+// on any date, so the demo total is 0.00. The checking opening is also set so the
+// account holds 100,000.00 before the last two transfers and 0.00 after them.
 const accountSeeds = {
 	checking: {
 		id: "demo-account-checking",
@@ -79,7 +80,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Downtown",
-		opening: 500_000,
+		opening: 416_000,
 		createdAt: new Date("2023-05-19T11:20:00.000Z"),
 		isPrimary: false,
 	},
@@ -91,7 +92,7 @@ const accountSeeds = {
 		currency: "USD",
 		bankName: "Empower Bonds",
 		branchName: "Corporate",
-		opening: 50_000,
+		opening: 0,
 		createdAt: new Date("2024-01-04T08:40:00.000Z"),
 		isPrimary: false,
 	},
@@ -154,7 +155,8 @@ const ONE_OFFS: {
 	description: string
 	status?: TransactionStatusEnum
 }[] = [
-	{ monthsAgo: 7, day: 14, account: "fixed", amount: 54_000, type: "withdrawal", direction: "out", description: "Index fund purchase" },
+	// After all 12 monthly deposits, so the fixed deposit is emptied to 0.00.
+	{ monthsAgo: 0, day: 18, account: "fixed", amount: 54_000, type: "withdrawal", direction: "out", description: "Index fund purchase" },
 	{ monthsAgo: 5, day: 9, account: "savings", amount: 62_000, type: "deposit", direction: "in", description: "Wire in — property sale proceeds" },
 	{ monthsAgo: 4, day: 22, account: "checking", amount: 32_000, type: "withdrawal", direction: "out", description: "Vehicle purchase" },
 	{ monthsAgo: 3, day: 6, account: "checking", amount: 42_000, type: "deposit", direction: "in", description: "Annual performance bonus" },
