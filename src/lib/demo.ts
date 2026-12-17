@@ -272,10 +272,24 @@ function buildLedger(): EntrySeed[] {
 		seeds.push({ ...entry, date: dateInMonth(entry.monthsAgo, entry.day) })
 	}
 
+	// Today's entries keep their order, but they are spread across the part of today
+	// that has already passed. No entry is dated later than now, and the set of
+	// entries (so the balances and the total) does not change.
+	const now = new Date()
+	const dayStart = new Date(now)
+	dayStart.setHours(0, 0, 0, 0)
+	const minuteOf = (entry: (typeof RECENT)[number]) => (entry.hour ?? 9) * 60 + (entry.minute ?? 15)
+	const lastMinute = Math.max(...RECENT.filter((entry) => entry.days === 0).map(minuteOf))
+	const elapsed = Math.max(0, now.getTime() - dayStart.getTime() - 60_000)
+
 	for (const entry of RECENT) {
+		const date =
+			entry.days === 0
+				? new Date(dayStart.getTime() + Math.round((elapsed * minuteOf(entry)) / lastMinute))
+				: daysAgo(entry.days, entry.hour ?? 9 + entry.days, entry.minute)
 		seeds.push({
 			account: entry.account,
-			date: daysAgo(entry.days, entry.hour ?? 9 + entry.days, entry.minute),
+			date,
 			amount: entry.amount,
 			type: entry.type,
 			direction: entry.direction,
